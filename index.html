@@ -17,23 +17,16 @@
 <header class="top"><div class="brand"><svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 12h22a11 11 0 0 1-6 10H9A11 11 0 0 1 3 12z" fill="#ffd23f"/><path d="M10 9c-2-2 1.5-3 0-5.5M14.5 9c-2-2 1.5-3 0-5.5M19 9c-2-2 1.5-3 0-5.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><h1>Resipi</h1><small>recipe book</small></div></header>
 <main>
 <section>
+ <nav class="first" aria-label="Main"><button id="nsearch"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Search Recipe</button><button id="nadd"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Add Recipe</button><button id="nref"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 10h12M9 5.5v2M9 13v3.5"/></svg>Ref Inventory</button></nav>
  <div class="hero" id="hero"></div>
  <div class="bk hide" id="bk" role="status"><span id="bkt"></span><button type="button" class="btn" id="bkb">Back up now</button></div>
- <div class="acts">
-  <label class="btn main big" for="cam"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Scan recipe</label>
-  <label class="btn" for="gal">Upload photo</label>
-  <button class="btn" id="paste">Paste text</button>
-  <button class="btn" id="manual" style="grid-column:1/-1">Type it in</button>
-  <button class="btn hide" id="install" style="grid-column:1/-1">Install app on this phone</button>
- </div>
- <input type="file" id="cam" accept="image/*" capture="environment" class="hide">
- <input type="file" id="gal" accept="image/*" multiple class="hide">
+ <button class="btn hide" id="install" style="width:100%;margin-top:14px">Install app on this phone</button>
  <p class="status" id="status" role="status"></p>
  <p class="note c" id="where"></p>
 </section>
 <section>
  <div class="book">
-  <div class="tabs" role="tablist"><button role="tab" id="tr" aria-selected="true" aria-controls="pr">Recipes</button><button role="tab" id="ts" aria-selected="false" aria-controls="ps">Shopping list</button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tr" aria-selected="true" aria-controls="pr">Recipes</button><button role="tab" id="ts" aria-selected="false" aria-controls="ps">Shopping list</button><button role="tab" id="tf" aria-selected="false" aria-controls="pf">Ref</button></div>
   <div id="pr" role="tabpanel" aria-labelledby="tr">
    <input type="search" id="q" placeholder="Search a dish or ingredient" aria-label="Search recipes" autocomplete="off">
    <div class="chips" id="cats" role="group" aria-label="Category"></div>
@@ -42,7 +35,13 @@
   <div id="ps" role="tabpanel" aria-labelledby="ts" class="hide">
    <form class="addrow" id="sadd"><input id="si" placeholder="Add an item, e.g. 1 kg rice" aria-label="Item to buy" autocomplete="off"><button class="btn main">Add</button></form>
    <div class="sh" id="slist"></div>
-   <div class="sbtns" id="sbtns"><button class="btn" id="scopy">Copy list</button><button class="btn" id="sclear">Remove ticked</button></div>
+   <div class="sbtns" id="sbtns"><button class="btn main" id="sref" style="flex-basis:100%">Put ticked items in my Ref</button><button class="btn" id="scopy">Copy list</button><button class="btn" id="sclear">Remove ticked</button></div>
+  </div>
+  <div id="pf" role="tabpanel" aria-labelledby="tf" class="hide">
+   <div class="two"><label class="btn main" for="rcam"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Scan receipt</label><label class="btn" for="rgal">Upload receipt</label></div>
+   <input type="file" id="rcam" accept="image/*" capture="environment" class="hide"><input type="file" id="rgal" accept="image/*" multiple class="hide">
+   <form class="addrow" id="radd" style="margin-top:10px"><input id="ri" placeholder="Or type it, e.g. 1 kg chicken" aria-label="Item to put in the Ref" autocomplete="off"><button class="btn">Add</button></form>
+   <div id="rlist"></div>
   </div>
  </div>
  <div class="tools"><button class="linkb hide" id="gdl">Google Drive backup</button><button class="linkb" id="backup">Backup</button><label class="linkb" for="restore">Restore</label><input type="file" id="restore" accept=".json,application/json" class="hide"></div>
@@ -79,6 +78,20 @@
 <div class="ov" id="cov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ch"><h3 class="t" id="ch"></h3><p id="cmsg"></p><div class="sbtns"><button class="btn" id="cno">Cancel</button><button class="btn main" id="cyes"></button></div></div></div>
 
 <div class="ov" id="gov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gh"><div class="rbar"><h3 class="t" id="gh">Google Drive backup</h3><button class="ib" id="gclose" aria-label="Close">✕</button></div><div id="gbody"></div></div></div>
+
+<div class="ov" id="mov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mh"><div class="rbar"><h3 class="t" id="mh">Add Recipe</h3><button class="ib" id="mclose" aria-label="Close">✕</button></div>
+ <div class="acts"><label class="btn main big" for="cam"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Scan recipe</label><label class="btn" for="gal">Upload photo</label><button class="btn" id="paste">Paste text</button><button class="btn" id="manual" style="grid-column:1/-1">Type it in</button></div>
+ <input type="file" id="cam" accept="image/*" capture="environment" class="hide"><input type="file" id="gal" accept="image/*" multiple class="hide"></div></div>
+
+<div class="ov" id="gsov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gsh"><h3 class="t" id="gsh">Add to Ref</h3><div class="reading hide" id="gsread" role="status"><div id="gsmsg"></div></div><div id="gsrows"></div><button type="button" class="linkb" id="gsmore">Add another item</button><details class="hide" id="gsraw"><summary>What the scanner read</summary><pre id="gsrawt"></pre></details><p class="err" id="gserr" role="alert"></p><div class="sbtns sticky"><button class="btn" id="gscancel">Cancel</button><button class="btn main" id="gsok">Put in Ref</button></div></div></div>
+
+<div class="ov" id="iov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ih"><h3 class="t" id="ih">Item</h3><form id="iform"><div class="nu"><div><label for="iname">Name</label><input id="iname" required maxlength="80" autocomplete="off"></div><div><label for="iunit">Unit</label><select id="iunit"></select></div></div>
+ <label for="ibegin">Beginning inventory</label><input id="ibegin" type="number" inputmode="decimal" min="0" step="any"><label for="iadded">+ Grocery</label><input id="iadded" type="number" inputmode="decimal" min="0" step="any"><label for="iused">− Used</label><input id="iused" type="number" inputmode="decimal" min="0" step="any">
+ <p class="remain">= Remaining <output id="irem"></output></p><p class="err" id="ierr" role="alert"></p><div class="sbtns"><button type="button" class="btn del" id="idel">Remove</button><button type="button" class="btn" id="icancel">Cancel</button><button class="btn main">Save</button></div></form></div></div>
+
+<div class="ov" id="uov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="uh"><h3 class="t" id="uh">Deduct from my Ref</h3><p class="note" id="unote"></p><div id="urows"></div><div class="sbtns sticky"><button class="btn" id="uno">Don’t deduct</button><button class="btn main" id="uok">Deduct</button></div></div></div>
+
+<div class="ov" id="qov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qh"><h3 class="t" id="qh"></h3><p class="note">Type the amount you’ll use. The rest of the recipe adjusts to match.</p><form id="qform"><div class="nu"><div><label for="qn">Amount</label><input id="qn" inputmode="decimal" autocomplete="off"></div><div><label for="qu">Unit</label><select id="qu"></select></div></div><p class="err" id="qerr" role="alert"></p><div class="sbtns"><button type="button" class="btn" id="qcancel">Cancel</button><button class="btn main">Adjust recipe</button></div></form></div></div>
 
 <div class="ov view" id="vov" role="dialog" aria-modal="true" aria-label="Scanned recipe"><img id="vimg" alt="Scanned recipe"><button class="ib" id="vclose" aria-label="Close">✕</button></div>
 

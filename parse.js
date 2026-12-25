@@ -120,6 +120,54 @@
     r.category = guessCategory(r.name) !== "Others" ? guessCategory(r.name) : guessCategory(lines.slice(0, 25).join(" "));
     return r;
   }
-  root.ResipiParse = { CATS, parseRecipe, scaleLine, timers, guessCategory, fmt };
+  /* ---------- Ref inventory: amounts, units and names ---------- */
+  const UNITS = ["pc", "kg", "g", "L", "ml", "pack", "can", "bottle", "bundle", "head", "clove", "cup", "tbsp", "tsp", "slice", "tray", "sack", "jar"];
+  const UW = [["kg", /^(kgs?|kilos?|kilograms?)$/], ["g", /^(g|gms?|grams?|grm)$/], ["ml", /^(mls?|milliliters?)$/], ["L", /^(l|lt|ltr|liters?|litres?)$/], ["lb", /^(lbs?|pounds?)$/], ["oz", /^(oz|ounces?)$/],
+    ["cup", /^(cups?|tasa)$/], ["tbsp", /^(tbsps?|tablespoons?|kutsara)$/], ["tsp", /^(tsps?|teaspoons?|kutsarita)$/], ["pack", /^(packs?|packets?|pkts?|pck|sachets?|pouch(es)?|box(es)?|bags?|tubs?|supot|pakete)$/], ["can", /^(cans?|tins?|lata)$/],
+    ["bottle", /^(bottles?|btls?|bote)$/], ["bundle", /^(bundles?|bunch(es)?|tali|stalks?)$/], ["head", /^(heads?|bulbs?|ulo)$/], ["clove", /^(cloves?|butil)$/], ["slice", /^(slices?)$/], ["tray", /^trays?$/], ["sack", /^(sacks?|sako)$/], ["jar", /^jars?$/],
+    ["pc", /^(pcs?|pieces?|piraso|pirasong|s)$/]];
+  const unitOf = w => { w = String(w || "").toLowerCase().replace(/\.$/, ""); const u = UW.find(x => x[1].test(w)); return u ? u[0] : ""; };
+  const FAM = { g: ["m", 1], kg: ["m", 1000], lb: ["m", 453.6], oz: ["m", 28.35], ml: ["v", 1], L: ["v", 1000], cup: ["v", 240], tbsp: ["v", 15], tsp: ["v", 5], clove: ["c", 1], head: ["c", 10] };
+  /* amount in another unit, or null when it can't be worked out (cups of sugar to kilos) */
+  function conv(q, a, b) { if (a === b) return q; const x = FAM[a], y = FAM[b]; return x && y && x[0] === y[0] ? q * x[1] / y[1] : null; }
+  const qtyText = (q, u) => { const r = q >= 100 ? Math.round(q) : Math.round(q * 100) / 100; return r.toLocaleString("en-US") + " " + u + (r > 1 && !/^(kg|g|L|ml|tbsp|tsp)$/.test(u) ? "s" : ""); };
+  const nice = (q, u) => u === "g" && q >= 1000 ? [q / 1000, "kg"] : u === "ml" && q >= 1000 ? [q / 1000, "L"] : u === "kg" && q < 1 ? [q * 1000, "g"] : u === "L" && q < 1 ? [q * 1000, "ml"] : [q, u];
+  /* "1 kg chicken, cut into pieces" -> {qty:1, unit:"kg", name:"chicken"} */
+  function parseItem(line) {
+    let s = String(line || "").replace(BUL, "").trim(), qty = null, unit = "";
+    const m = s.match(LEAD);
+    if (m) { qty = num(m[3] || m[1]); s = s.slice(m[0].length).trim(); const p = s.match(/^\((\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b[^)]*\)\s*/i); if (p) s = s.slice(p[0].length);
+      const w = s.match(/^([A-Za-z]+)\.?(?=\s|$)/), u = w && unitOf(w[1]); if (u) { unit = u; s = s.slice(w[0].length).replace(/^\s*(of|na|ng)\s+/i, "").trim(); } }
+    s = s.replace(/\([^)]*\)/g, " ").split(/[,;]|\s+(?:or|for|to taste|as needed|plus)\b/i)[0].replace(/\s+/g, " ").trim();
+    if (qty !== null && (!isFinite(qty) || qty <= 0)) qty = null;
+    return { qty, unit: unit || (qty !== null ? "pc" : ""), name: s };
+  }
+  const PHR = [[/\b(bell|red|green) peppers?\b/g, "capsicum"], [/\bwhole pepper ?corns?\b|\bpepper ?corns?\b|\bpaminta\b/g, "pepper"], [/\bcoconut (milk|cream)\b/g, "gata"], [/\bcooking oil\b|\bvegetable oil\b|\bmantika\b/g, "oil"], [/\bfish sauce\b/g, "patis"], [/\bsoy sauce\b/g, "toyo"], [/\bspring onions?\b|\bgreen onions?\b/g, "scallion"]];
+  const SYN = { manok: "chicken", baboy: "pork", baka: "beef", bawang: "garlic", sibuyas: "onion", kamatis: "tomato", suka: "vinegar", asin: "salt", asukal: "sugar", itlog: "egg", bigas: "rice", luya: "ginger", hipon: "shrimp", tokwa: "tofu", patatas: "potato", isda: "fish", talong: "eggplant", labanos: "radish", saging: "banana", gatas: "milk", harina: "flour", repolyo: "cabbage", karot: "carrot", mais: "corn", keso: "cheese" };
+  const DESC = new Set("fresh chopped minced sliced diced crushed peeled large medium small ripe whole ground giniling boneless skinless dried frozen cooked uncooked ribs rib belly thigh leg breast wing drumstick fillet sirloin shank loin liempo pigue kasim cut piece strip a of the and na ng sa extra virgin".split(" "));
+  const sing = w => /(ss|us|is)$/.test(w) || w.length < 4 ? w : w.replace(/eaves$/, "eaf").replace(/ies$/, "y").replace(/(tomato|potato|mango)es$/, "$1").replace(/(ch|sh|x)es$/, "$1").replace(/s$/, "");
+  function toks(n) { let s = String(n).toLowerCase(); for (const [a, b] of PHR) s = s.replace(a, b); const all = s.split(/[^a-zñ]+/).filter(w => w.length > 1).map(sing).map(w => SYN[w] || w), k = all.filter(w => !DESC.has(w)); return k.length ? k : all; }
+  /* same food? the main word must agree, and one name must contain the other */
+  function match(a, b) { const x = toks(a), y = toks(b); if (!x.length || !y.length || x[x.length - 1] !== y[y.length - 1]) return 0; const [s, l] = x.length <= y.length ? [x, y] : [y, x]; return s.every(w => l.includes(w)) ? s.length / l.length : 0; }
+  const isWater = n => /^(hot |cold |warm |boiling |tap )?(water|tubig|ice)$/i.test(String(n).trim());
+
+  const NOTFOOD = /total|change|cash|tender|vat\b|vatable|amount|discount|balance|subtotal|payment|card|gcash|invoice|receipt|tin\b|min\b|serial|cashier|customer|items?\s*(sold|purchased|:)|qty\b|tel\b|phone|date|time|thank|address|points|zero.?rated|exempt|less\b|senior|acknowledg|permit|accred|bag\b/i;
+  function parseGrocery(text) {
+    const out = [], ls = String(text || "").split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    for (const l of ls) {
+      const mult = l.match(/^(\d{1,3}(?:\.\d+)?)\s*(kg)?\s*[x@×]\s*(?:p|php|₱)?\s*[\d,.]+/i);
+      if (mult && out.length && !/[a-z]{3}/i.test(l.replace(mult[0], ""))) { const o = out[out.length - 1]; if (mult[2]) { o.qty = +mult[1]; o.unit = "kg"; } else if (+mult[1] > 1) o.qty = Math.round(o.qty * mult[1] * 1000) / 1000; continue; }
+      if (NOTFOOD.test(l) || !/\d[.,]\s?\d{2}\s*[A-Za-z*]{0,2}$/.test(l)) continue;
+      let s = l.replace(/(?:p|php|₱)?\s*-?[\d,]*\d[.,]\s?\d{2}\s*[A-Za-z*]{0,2}$/i, "").replace(/\b\d{6,}\b/g, " ").trim(), n = 1, q = null, u = "";
+      s = s.replace(/^(\d{1,2})\s*x?\s+(?=[A-Za-z])/i, (m, a) => { n = +a || 1; return ""; }).replace(/\s*[x@]\s*[\d.,]+$/i, "");
+      s = s.replace(/(\d+(?:\.\d+)?)\s*(kgs?|gms?|g|mls?|ltr?|l|pcs?|'?s)(?![a-z])/i, (m, a, b) => { q = +a; u = unitOf(b.replace("'", "")); return " "; });
+      s = s.replace(/[^A-Za-zÀ-ÿ&'\- ]/g, " ").replace(/\s+/g, " ").trim();
+      if ((s.match(/[A-Za-z]/g) || []).length < 3) continue;
+      out.push({ name: s.charAt(0) + s.slice(1).toLowerCase(), qty: q ? Math.round(q * n * 1000) / 1000 : n, unit: q && u ? u : "pack" });
+    }
+    return out.slice(0, 80);
+  }
+
+  root.ResipiParse = { UNITS, unitOf, conv, qtyText, nice, parseItem, match, isWater, parseGrocery, num, CATS, parseRecipe, scaleLine, timers, guessCategory, fmt };
   if (typeof module !== "undefined") module.exports = root.ResipiParse;
 })(typeof window !== "undefined" ? window : globalThis);
