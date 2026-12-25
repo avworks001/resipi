@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resipi Recipe Book</title>
+<meta name="theme-color" content="#16202a">
+<meta name="description" content="Scan, keep and cook your recipes. Your recipes stay on your phone.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="brand"><svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 12h22a11 11 0 0 1-6 10H9A11 11 0 0 1 3 12z" fill="#ffd23f"/><path d="M10 9c-2-2 1.5-3 0-5.5M14.5 9c-2-2 1.5-3 0-5.5M19 9c-2-2 1.5-3 0-5.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><h1>Resipi</h1><small>recipe book</small></div></header>
+<main>
+<section>
+ <div class="hero" id="hero"></div>
+ <div class="bk hide" id="bk" role="status"><span id="bkt"></span><button type="button" class="btn" id="bkb">Back up now</button></div>
+ <div class="acts">
+  <label class="btn main big" for="cam"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Scan recipe</label>
+  <label class="btn" for="gal">Upload photo</label>
+  <button class="btn" id="paste">Paste text</button>
+  <button class="btn" id="manual" style="grid-column:1/-1">Type it in</button>
+  <button class="btn hide" id="install" style="grid-column:1/-1">Install app on this phone</button>
+ </div>
+ <input type="file" id="cam" accept="image/*" capture="environment" class="hide">
+ <input type="file" id="gal" accept="image/*" multiple class="hide">
+ <p class="status" id="status" role="status"></p>
+ <p class="note c" id="where"></p>
+</section>
+<section>
+ <div class="book">
+  <div class="tabs" role="tablist"><button role="tab" id="tr" aria-selected="true" aria-controls="pr">Recipes</button><button role="tab" id="ts" aria-selected="false" aria-controls="ps">Shopping list</button></div>
+  <div id="pr" role="tabpanel" aria-labelledby="tr">
+   <input type="search" id="q" placeholder="Search a dish or ingredient" aria-label="Search recipes" autocomplete="off">
+   <div class="chips" id="cats" role="group" aria-label="Category"></div>
+   <div id="list"></div>
+  </div>
+  <div id="ps" role="tabpanel" aria-labelledby="ts" class="hide">
+   <form class="addrow" id="sadd"><input id="si" placeholder="Add an item, e.g. 1 kg rice" aria-label="Item to buy" autocomplete="off"><button class="btn main">Add</button></form>
+   <div class="sh" id="slist"></div>
+   <div class="sbtns" id="sbtns"><button class="btn" id="scopy">Copy list</button><button class="btn" id="sclear">Remove ticked</button></div>
+  </div>
+ </div>
+ <div class="tools"><button class="linkb hide" id="gdl">Google Drive backup</button><button class="linkb" id="backup">Backup</button><label class="linkb" for="restore">Restore</label><input type="file" id="restore" accept=".json,application/json" class="hide"></div>
+</section>
+</main>
+<footer>© 2026 AVWORKS · Developed by A.Verador <span style="white-space:nowrap">· <button class="ver" id="about">About</button> · <button class="ver" id="ver"></button></span></footer>
+
+<div class="ov full" id="dov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dn" id="detail"></div></div>
+
+<div class="ov" id="fov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fh">
+ <h3 class="t" id="fh">New recipe</h3>
+ <div class="reading hide" id="reading" role="status"><div id="rmsg"></div><div class="bar hide" id="rbarp"><i></i></div><button type="button" class="linkb hide" id="rorig">View scanned photo</button></div>
+ <form id="f">
+  <label for="fn">Dish name</label><input id="fn" required maxlength="100" autocomplete="off" placeholder="e.g. Chicken adobo">
+  <div class="lab" id="fcl">Category</div><div class="wrap" id="fc" role="radiogroup" aria-labelledby="fcl"></div>
+  <div class="two"><div><label for="fs">Servings</label><input id="fs" type="number" inputmode="numeric" min="1" max="500" placeholder="4"></div><div><label for="ft">Total minutes</label><input id="ft" type="number" inputmode="numeric" min="0" max="10000" placeholder="45"></div></div>
+  <label for="fi">Ingredients, one per line</label><textarea id="fi" rows="7" placeholder="1 kg chicken&#10;1/2 cup soy sauce&#10;1/2 cup vinegar"></textarea>
+  <p class="note">Start with the amount so servings can be adjusted. End a line with a colon to make a heading, like “For the sauce:”.</p>
+  <label for="fp">Steps, one per line</label><textarea id="fp" rows="8" placeholder="Marinate the chicken for 30 minutes.&#10;Simmer until tender."></textarea>
+  <label for="fo">Notes</label><textarea id="fo" rows="2"></textarea>
+  <label for="fsrc">Where it’s from</label><input id="fsrc" autocomplete="off" placeholder="e.g. Nanay, a cookbook, a website">
+  <div class="lab">Photo of the dish</div>
+  <div class="phrow"><div class="pv" id="fpv"></div><div class="wrap"><label class="btn" for="fph">Choose photo</label><button type="button" class="btn del hide" id="fpx">Remove</button></div></div>
+  <input type="file" id="fph" accept="image/*" class="hide">
+  <details class="hide" id="raw"><summary>What the scanner read</summary><pre id="rawt"></pre></details>
+  <p class="err" id="ferr" role="alert"></p>
+  <div class="sbtns sticky"><button type="button" class="btn" id="fcancel">Cancel</button><button class="btn main" id="fsave">Save</button></div>
+ </form></div></div>
+
+<div class="ov" id="pov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ph"><h3 class="t" id="ph">Paste a recipe</h3>
+ <p class="note" id="phelp"></p><label for="pt" id="ptl">Recipe text</label><textarea id="pt" rows="9"></textarea><p class="err" id="perr" role="alert"></p>
+ <div class="sbtns"><button class="btn" id="pcancel">Cancel</button><button class="btn main" id="pgo">Fill in recipe</button></div></div></div>
+
+<div class="ov" id="cov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ch"><h3 class="t" id="ch"></h3><p id="cmsg"></p><div class="sbtns"><button class="btn" id="cno">Cancel</button><button class="btn main" id="cyes"></button></div></div></div>
+
+<div class="ov" id="gov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gh"><div class="rbar"><h3 class="t" id="gh">Google Drive backup</h3><button class="ib" id="gclose" aria-label="Close">✕</button></div><div id="gbody"></div></div></div>
+
+<div class="ov view" id="vov" role="dialog" aria-modal="true" aria-label="Scanned recipe"><img id="vimg" alt="Scanned recipe"><button class="ib" id="vclose" aria-label="Close">✕</button></div>
+
+<div class="cook" id="cook" role="dialog" aria-modal="true" aria-label="Cooking steps">
+ <div class="ctop"><b id="cn"></b><button class="ib" id="cx" aria-label="Stop cooking">✕</button></div><div class="prog" id="cp" aria-hidden="true"></div>
+ <div class="cmain" id="cm" aria-live="polite"></div><div id="tms"></div>
+ <div class="nav"><button class="btn" id="cprev">Back</button><button class="btn main" id="cnext">Next</button></div></div>
+
+<div class="ov full" id="aov"><div class="sheet pad" role="dialog" aria-modal="true" aria-labelledby="ah"><div class="rbar"><h3 class="t" id="ah">About</h3><button class="ib" id="aclose" aria-label="Close">✕</button></div>
+ <div class="agrid"><section class="atile"><div class="abrand"><svg width="54" height="54" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#16202a"/><path d="M5 13h18a9 9 0 0 1-5 8h-8a9 9 0 0 1-5-8z" fill="#ffd23f"/><path d="M10.5 10.5c-1.5-1.5 1-2.5 0-4.5M14.5 10.5c-1.5-1.5 1-2.5 0-4.5M18.5 10.5c-1.5-1.5 1-2.5 0-4.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg><div><small>AVWORKS</small><b>Resipi Recipe Book</b><span id="aver"></span></div></div>
+  <p>Scan recipes from a cookbook, a handwritten card or a screenshot, then cook from them step by step.</p>
+  <dl class="arows"><div><dt>Developer</dt><dd>A.Verador</dd></div><div><dt>Email</dt><dd>avworks001@gmail.com</dd></div><div><dt>Built with</dt><dd id="abuilt"></dd></div><div><dt>Your data</dt><dd id="adata"></dd></div></dl><p class="note">© 2026 AVWORKS · Developed by A.Verador</p></section>
+ <section class="asup"><h4>♥ Support AVWORKS Free Apps</h4><div class="qr"><img src="gcash_qr.png" alt="AVWORKS GCash QR code"></div><p><b>Scan with GCash</b></p><p>Free to use, always. If this app helped in your kitchen today, consider a small tip via GCash ☕ — salamat po!</p><p class="long">AVWORKS apps are free, built by one developer. If this tool saves you time, a small GCash tip helps keep the updates and new free apps coming. Any amount is appreciated — salamat po!</p>
+  <button class="btn o" id="aqr">Save QR to scan from gallery</button><a class="btn main" id="amail" href="mailto:avworks001@gmail.com">Email avworks001@gmail.com</a></section></div></div></div>
+<div class="ov" id="wov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="wh"><h3 class="t" id="wh">What’s new</h3><ol class="chg" id="chg"></ol><div class="sbtns"><button class="btn main" id="wclose">Close</button></div></div></div>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn"></button></div>
+<script>window.RESIPI_HOSTED=true</script>
+<script src="config.js"></script>
+<script src="parse.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
