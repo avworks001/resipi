@@ -2,8 +2,8 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P=window.ResipiParse,CATS=P.CATS;
-const APP_VER='1.2';
-const CHANGES=[['1.2','Dec 25, 2026','Ref inventory: beginning stock, groceries from a receipt photo, used and remaining. Cooking deducts from the Ref, bought items go into it, and recipes adjust to the amount you have. New first page.'],['1.1','Dec 25, 2026','Automatic backup to your own Google Drive, with photos, and Restore from Drive on a new phone (website version).'],['1.0','Dec 25, 2026','First release: scan, paste or type recipes, adjust servings, cook step by step with timers, shopping list, PDF and backup.']];
+const APP_VER='1.3';
+const CHANGES=[['1.3','Dec 26, 2026','Updates now arrive complete, with an Update now button when a new version is out. Clearer messages when Google Drive backup can’t run.'],['1.2','Dec 25, 2026','Ref inventory: beginning stock, groceries from a receipt photo, used and remaining. Cooking deducts from the Ref, bought items go into it, and recipes adjust to the amount you have. New first page.'],['1.1','Dec 25, 2026','Automatic backup to your own Google Drive, with photos, and Restore from Drive on a new phone (website version).'],['1.0','Dec 25, 2026','First release: scan, paste or type recipes, adjust servings, cook step by step with timers, shopping list, PDF and backup.']];
 const EMB=!window.RESIPI_HOSTED;            // true: page inside Claude. false: the website version
 const KEY='resipi-v1';
 const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,8);
@@ -462,14 +462,14 @@ const gdLoad=()=>gReady()?Promise.resolve():(GD.loadP=GD.loadP||script('https://
 function gdAsk(prompt){return new Promise((res,rej)=>{
  if(!gReady())return rej(new Error('offline'));
  if(!GD.client)GD.client=google.accounts.oauth2.initTokenClient({client_id:GD_ID,scope:GAPI+'/auth/drive.file '+GAPI+'/auth/userinfo.email',
-  callback:r=>{const ok=r&&r.access_token,f=ok?GD.res:GD.rej;GD.res=GD.rej=null;if(ok){GD.token=r.access_token;GD.exp=Date.now()+((+r.expires_in||3600)-120)*1000;f&&f();if(gdDirty&&gdDue())gdSoon(800)}else f&&f(new Error((r&&r.error)||'denied'))},
+  callback:r=>{const drive=r&&/auth\/drive\.file/.test(r.scope||'auth/drive.file'),ok=r&&r.access_token&&drive;if(r&&r.access_token&&!drive)r={error:'noscope'};const f=ok?GD.res:GD.rej;GD.res=GD.rej=null;if(ok){GD.token=r.access_token;GD.exp=Date.now()+((+r.expires_in||3600)-120)*1000;f&&f();if(gdDirty&&gdDue())gdSoon(800)}else f&&f(new Error((r&&r.error)||'denied'))},
   error_callback:e=>{const f=GD.rej;GD.res=GD.rej=null;f&&f(new Error((e&&e.type)||'popup'))}});
  GD.res=res;GD.rej=rej;const o={prompt};if(GD.st.email)o.login_hint=GD.st.email;GD.client.requestAccessToken(o)})}
 function gdGesture(){if(GD.on()&&gdDue()&&!gdValid()&&gReady())gdAsk('').catch(()=>{})}
 async function gdApi(method,url,body,headers,as){
  if(!gdValid())throw new Error('auth');
  const r=await fetch(url,{method,body,headers:{Authorization:'Bearer '+GD.token,...headers}});
- if(r.status===401){GD.token='';throw new Error('auth')}if(r.status===404)throw new Error('missing');if(!r.ok)throw new Error('error '+r.status);
+ if(r.status===401){GD.token='';throw new Error('auth')}if(r.status===404)throw new Error('missing');if(!r.ok){const x=await r.text().catch(()=>'');throw new Error(/accessNotConfigured|SERVICE_DISABLED|has not been used/i.test(x)?'apioff':/insufficient/i.test(x)?'noscope':/storageQuota/i.test(x)?'full':'error '+r.status)}
  return as==='blob'?r.blob():as==='none'?null:r.json()}
 const FILES=GAPI+'/drive/v3/files';
 const gdFind=q=>gdApi('GET',FILES+'?spaces=drive&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)&q='+encodeURIComponent(q+' and trashed=false')).then(r=>(r.files||[])[0]);
@@ -482,13 +482,13 @@ async function gdCreate(name,blob,type,parent){const b='resipi'+rid();
 const SCHED={change:['Every change',0,'A few seconds after you add, edit or delete a recipe.'],daily:['Daily',864e5,'Once a day, after your first change of the day.'],weekly:['Weekly',6048e5,'Once a week, after your first change of the week.'],off:['Off',0,'Only when you tap Back up now.']};
 const gdMode=()=>SCHED[GD.st.mode]?GD.st.mode:'change';
 const gdDue=()=>{const m=gdMode();return m==='change'||(m!=='off'&&(!GD.st.last||Date.now()-GD.st.last>=SCHED[m][1]))};
-let gdDirty=!!GD.st.pending,gdBusy=false,gdT=null;
+let gdFail='',gdDirty=!!GD.st.pending,gdBusy=false,gdT=null;
 const setDirty=v=>{gdDirty=v;GD.st.pending=v;GD.save()};
 const gdSoon=ms=>{clearTimeout(gdT);gdT=setTimeout(()=>gdSync(false),ms)};
 function gdMark(){if(!GD.on()||restoring)return;setDirty(true);if(gdDue()&&gdValid())gdSoon(2500);gdNote();remind()}
 async function gdSync(manual){
  if(!GD.on()||restoring)return;if(gdBusy){setDirty(true);return}if(!gdValid()){setDirty(true);gdNote();remind();return}
- gdBusy=true;setDirty(false);GD.st.pending=true;GD.save();remind();gdNote('Backing up to Google Drive…');
+ gdBusy=true;gdFail='';setDirty(false);GD.st.pending=true;GD.save();remind();gdNote('Backing up to Google Drive…');
  try{
   const folder=await gdFolder(),ph=GD.st.photos=GD.st.photos||{},own=GD.st.own=GD.st.own||{},snap=JSON.parse(JSON.stringify(S)),need=[],used=new Set();
   snap.recipes.forEach(r=>[r.img,...r.scans].filter(Boolean).forEach(x=>{used.add(x);if(!ph[x])need.push([x,r.name])}));let k=0;
@@ -498,12 +498,13 @@ async function gdSync(manual){
   if(!id)id=await gdCreate(GD_FILE,body,'application/json',folder);GD.st.fileId=id;
   for(const r of Object.keys(ph))if(!used.has(r)){if(own[r])gdApi('DELETE',FILES+'/'+ph[r],null,null,'none').catch(()=>{});delete ph[r];delete own[r]}
   GD.st.last=Date.now();GD.st.pending=gdDirty;GD.save();gdNote();if(manual)toast('Backed up to Google Drive');
- }catch(e){setDirty(true);gdNote(e.message==='auth'?'':!navigator.onLine?'Offline. Google Drive backup will run when you’re back online.':'Google Drive backup didn’t finish. It will try again.');if(manual)toast('Google Drive backup didn’t finish')}
+ }catch(e){setDirty(true);const gm=GMSG[e.message];if(e.message==='noscope')GD.token='';gdNote(gm?gm:e.message==='auth'?'':!navigator.onLine?'Offline. Google Drive backup will run when you’re back online.':'Google Drive backup didn’t finish. It will try again.');gdFail=gm||(e.message==='auth'||!navigator.onLine?'':'Google Drive answered: '+e.message);if(manual)toast(gm||'Google Drive backup didn’t finish')}
  finally{gdBusy=false;remind();if($('#gov').classList.contains('on'))drawDrive();if(gdDirty&&gdValid()&&gdDue())gdSoon(15000)}
 }
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4),h=Math.round(m/60),d=Math.round(m/1440);return m<1?'just now':m<60?m+' min ago':h<24?h+(h===1?' hour':' hours')+' ago':d+(d===1?' day':' days')+' ago'};
 function gdNote(m){if(EMB)return;$('#where').textContent=m||(GD.on()?(GD.st.last?'Backed up to Google Drive '+ago(GD.st.last)+(gdDirty?'. Newer changes are waiting.':'.'):'Google Drive is connected. Nothing backed up yet.'):'Your recipes are saved only on this phone. '+(GD_OK?'Turn on Google Drive backup below to keep a copy.':'Use Backup to keep a copy.'))}
-const gErr=e=>e.message==='popup_closed'?'The sign-in window was closed.':e.message==='popup_failed_to_open'?'The sign-in window was blocked. Allow pop-ups for this site and try again.':e.message==='access_denied'?'Google Drive access wasn’t allowed.':e.message==='offline'?'Can’t reach Google. Check your internet and try again.':'Couldn’t connect to Google ('+e.message+').';
+const GMSG={noscope:'The Google Drive box wasn’t ticked when you signed in. Open Google Drive backup, tap Back up now, and tick it.',apioff:'The Google Drive API isn’t turned on in the owner’s Google Cloud project.',full:'Your Google Drive is full.'};
+const gErr=e=>GMSG[e.message]?GMSG[e.message]:e.message==='popup_closed'?'The sign-in window was closed.':e.message==='popup_failed_to_open'?'The sign-in window was blocked. Allow pop-ups for this site and try again.':e.message==='access_denied'?'Google Drive access wasn’t allowed.':e.message==='offline'?'Can’t reach Google. Check your internet and try again.':'Couldn’t connect to Google ('+e.message+').';
 const gSay=m=>{const e=$('#gerr');if(e&&$('#gov').classList.contains('on'))e.textContent=m;else if(m)toast(m)};
 function gdTap(fn){gSay('');if(gdValid())return fn();if(!gReady()){gdLoad().then(()=>gSay('Google sign-in is ready. Tap again.'),e=>gSay(gErr(e)));return}gdAsk('').then(fn,e=>gSay(gErr(e)))}
 async function gdConnect(){
@@ -511,7 +512,7 @@ async function gdConnect(){
  try{const u=await gdApi('GET',GAPI+'/oauth2/v3/userinfo');GD.st={email:u.email||'your Google account',mode:'change',photos:{},own:{}};GD.save();setDirty(true);
   /* this phone always writes its own file, so connecting never overwrites an older backup */
   const old=await gdFind(`name='${GD_FILE}'`);drawDrive();gdNote();if(old)await gdRestore(true);else gdSync(true)}
- catch(e){gSay('Connected, but Google Drive didn’t answer. Tap Back up now to try again.')}
+ catch(e){gSay(GMSG[e.message]||'Connected, but Google Drive didn’t answer ('+e.message+'). Tap Back up now to try again.')}
 }
 async function gdRestore(first){
  try{const f=await gdFind(`name='${GD_FILE}'`);if(!f){gSay('There’s no Resipi backup in this Google Drive yet.');return}
@@ -530,7 +531,7 @@ function drawDrive(){
   const c=$('#gcon'),rdy=()=>{c.disabled=false;c.textContent='Connect Google Drive'};c.onclick=()=>gReady()?gdConnect():gdLoad().then(()=>gSay('Google sign-in is ready. Tap again.'),e=>gSay(gErr(e)));gdLoad().then(rdy,e=>{rdy();gSay(gErr(e))});return}
  const m=gdMode();
  b.innerHTML=`<dl class="arows"><div><dt>Account</dt><dd>${esc(GD.st.email)}</dd></div><div><dt>Last backup</dt><dd>${gdBusy?'Backing up now…':GD.st.last?esc(ago(GD.st.last))+(gdDirty?' (newer changes waiting)':''):'Not yet'}</dd></div></dl><div class="lab">Back up automatically</div><div class="wrap" role="radiogroup">${Object.entries(SCHED).map(([k,v])=>`<button class="chip" role="radio" data-m="${k}" aria-checked="${k===m}">${v[0]}</button>`).join('')}</div><p class="note">${SCHED[m][2]}</p>
- <div class="sbtns"><button class="btn main" id="gnow">Back up now</button><button class="btn" id="gres">Restore from Drive</button></div><p class="err" id="gerr" role="alert"></p><p class="note">Backups run while the app is open. Google access lasts about an hour, so a Google window may flash for a moment when you save after that.</p><button class="linkb del" id="goff">Disconnect</button>`;
+ <div class="sbtns"><button class="btn main" id="gnow">Back up now</button><button class="btn" id="gres">Restore from Drive</button></div><p class="err" id="gerr" role="alert">${esc(gdFail)}</p><p class="note">Backups run while the app is open. Google access lasts about an hour, so a Google window may flash for a moment when you save after that.</p><button class="linkb del" id="goff">Disconnect</button>`;
  $$('#gbody [data-m]').forEach(x=>x.onclick=()=>{GD.st.mode=x.dataset.m;GD.save();drawDrive();gdNote();remind();if(gdDirty&&gdDue()&&gdValid())gdSoon(500)});
  $('#gnow').onclick=()=>gdTap(()=>gdSync(true));$('#gres').onclick=()=>gdTap(()=>gdRestore());
  $('#goff').onclick=()=>{try{if(GD.token)google.accounts.oauth2.revoke(GD.token,()=>{})}catch(e){}clearTimeout(gdT);GD.st={};GD.token='';gdDirty=false;GD.save();drawDrive();gdNote();remind();toast('Disconnected. Your Drive files were kept.')};
@@ -553,10 +554,12 @@ $('#aqr').onclick=async()=>{try{const c=await shrink('gcash_qr.png',1000);await 
 const where=t=>$('#where').textContent=t;
 if(!EMB){
  try{const d=JSON.parse(localStorage.getItem(KEY));if(d){S.recipes=(d.recipes||[]).map(r=>clean(r));S.shop=(d.shop||[]).map(x=>cleanShop(x));S.ref=(d.ref||[]).map(x=>cleanRef(x))}}catch(e){}
- $('#gdl').classList.remove('hide');gdNote();remind();setInterval(()=>{if(!gdBusy)gdNote();remind()},60000);if(GD.on())gdLoad().catch(()=>{});
+ $('#gdl').classList.remove('hide');gdNote();remind();setInterval(()=>{if(!gdBusy&&!gdFail)gdNote();remind()},60000);if(GD.on())gdLoad().catch(()=>{});
  let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#install').classList.remove('hide')});
  $('#install').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('#install').classList.add('hide')};
- if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+ const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d&&d.version&&d.version!==APP_VER){$('#upt').textContent='Resipi v'+d.version+' is ready.';$('#upd').classList.remove('hide')}}).catch(()=>{});
+ check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});$('#upb').onclick=()=>{$('#upb').disabled=true;location.reload()};
 }
 render();
 if(EMB){(async()=>{
